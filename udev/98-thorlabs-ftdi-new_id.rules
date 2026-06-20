@@ -1,0 +1,16 @@
+# Bind the kernel ftdi_sio driver to the Thorlabs APT product ID (0403:faf0).
+#
+# ONLY needed if `lsusb` shows your unit's product ID as faf0. For stock FTDI
+# units (PID 6001) the driver auto-binds and you can ignore this file.
+#
+# Thorlabs reprograms many units' FTDI EEPROM to the non-standard PID faf0, which
+# the in-kernel ftdi_sio driver does not recognise by default -- so NO /dev/ttyUSB
+# appears until the driver is told about that PID. This rule does that on plug-in.
+#
+# Install:
+#   sudo cp udev/98-thorlabs-ftdi-new_id.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload && sudo udevadm trigger
+
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0403", ATTR{idProduct}=="faf0", \
+    RUN+="/sbin/modprobe ftdi_sio", \
+    RUN+="/bin/sh -c 'echo 0403 faf0 > /sys/bus/usb-serial/drivers/ftdi_sio/new_id'"

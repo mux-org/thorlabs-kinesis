@@ -1,0 +1,31 @@
+# Configuration for the Thorlabs Kinesis API.
+# Mounted into the container at /app/config.yaml (override with CONFIG).
+# Read once at startup; restart the container to apply changes.
+#
+# This container controls a SINGLE stage. To control several stages, run several
+# containers, each with its own config and device passthrough.
+
+poll_interval: 0.10     # seconds between status-bit polls while a flip settles
+default_timeout: 10.0   # max seconds any ?wait will block
+
+# --- the device ------------------------------------------------------------
+# For real hardware, 'device' should be a STABLE udev symlink
+# (see udev/99-thorlabs-kinesis.rules), not a raw /dev/ttyUSBx, which renumbers
+# across reboots/replugs. For development without hardware, use 'emulator://'.
+
+name: ND Filter                   # human label; ALSO the palmcao UI display name
+type: flipper
+device: /dev/thorlabs-nd-filter   # human-named udev symlink (keyed on serial)
+serial: "37003814"                # OPTIONAL: verified against the unit on open
+default_wait: 3.0                 # a no-arg /flip blocks up to this (feels sync)
+position_labels:                  # human labels for the two positions; the UI's
+                                  # In|Out control reads these from GET /info
+  1: in
+  2: out
+
+# --- emulated device (no hardware required) --------------------------------
+# Swap the two lines above for these to run against the in-process APT emulator:
+#
+# name: test
+# device: emulator://             # sentinel -> in-process APT emulator
+# serial: "37000001"              # the emulator reports this serial
