@@ -6,6 +6,14 @@ from pydantic import BaseModel, Field
 
 
 class StateResponse(BaseModel):
+    """Live device state.
+
+    Returned with 200 even when the device is unreachable (``connected=false``,
+    null position) rather than 503, so a client can distinguish "the device is
+    not there" from "this service is not there".  Commands still 503 -- see the
+    ``/state`` handler.
+    """
+
     name: str | None = Field(None, description="Optional human label for this stage.")
     type: str
     position: int | None = Field(
@@ -14,6 +22,12 @@ class StateResponse(BaseModel):
     label: str | None = Field(None, description="Human label for the position, if any.")
     moving: bool
     connected: bool
+    detail: str | None = Field(
+        None,
+        description="Why the device is unreachable, when connected is false "
+        "(e.g. a serial mismatch); null while connected. Carries the reason that "
+        "used to ride the 503 body.",
+    )
 
 
 class FlipResponse(BaseModel):

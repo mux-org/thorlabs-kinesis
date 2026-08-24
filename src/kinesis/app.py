@@ -136,8 +136,32 @@ async def health(request: Request):
 # -- identity & reads -------------------------------------------------------
 @app.get("/state", response_model=StateResponse)
 async def get_state(request: Request):
+    """Live position/moving/connected.
+
+    Degrades instead of 503-ing, matching ``/info`` and ``/health``: an
+    unreachable device returns 200 with ``connected=false``, a null position, and
+    the reason in ``detail``.  This is what lets a client tell "the flipper is
+    unplugged" (go find a cable) from "this service is down" (go restart a
+    container) -- as a 503 both look identical from the browser.
+
+    READS degrade; WRITES do not.  ``/flip`` still raises DeviceUnavailable ->
+    503, because accepting a motion command for a device that is not on the wire
+    would be a lie.
+    """
     ctl = _controller(request)
-    state = await ctl.read_state()
+    try:
+        state = await ctl.read_state()
+    except DeviceUnavailable as exc:
+        cfg = ctl.config
+        return StateResponse(
+            name=cfg.name,
+            type=cfg.type,
+            position=None,
+            label=None,
+            moving=False,
+            connected=False,
+            detail=exc.detail,
+        )
     return _state_response(ctl, state)
 
 
